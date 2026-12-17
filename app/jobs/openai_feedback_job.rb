@@ -3,7 +3,7 @@ class OpenaiFeedbackJob < ApplicationJob
 
   def perform(conjecture_id)
     conjecture = Conjecture.find(conjecture_id)
-    return if conjecture.ai_feedback.present?
+    return if conjecture.ai_feedback.present? || !OpenaiFeedbackService.available?
 
     feedback = OpenaiFeedbackService.new(conjecture).feedback
     conjecture.update(ai_feedback: feedback, ai_feedback_generated_at: Time.current)

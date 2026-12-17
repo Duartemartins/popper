@@ -114,9 +114,15 @@
       </div>
     <% end %>
     
-    <% if user_signed_in? %>
+    <% platform_wallet = EthereumWallet.funding_address %>
+    <% if user_signed_in? && platform_wallet.blank? %>
+      <%# Without a wallet, MetaMask would send the ETH to an empty address. %>
+      <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 text-center">
+        <p class="text-gray-600">Funding bounties is switched off at the moment.</p>
+      </div>
+    <% elsif user_signed_in? %>
       <div id="bounty-metamask-section" data-controller="bounty-funding"
-           data-bounty-funding-platform-wallet="<%= Rails.application.credentials.dig(Rails.env.to_sym, :ethereum, :address) || ENV["PLATFORM_WALLET_ADDRESS"] %>"
+           data-bounty-funding-platform-wallet="<%= platform_wallet %>"
            data-bounty-funding-endpoint="<%= add_bounty_verification_conjecture_path(@conjecture) %>">
         <form id="bounty-metamask-form" class="flex items-end space-x-2" onsubmit="return false;">
           <div class="field flex-grow">
