@@ -1,4 +1,5 @@
 class Users::RegistrationsController < Devise::RegistrationsController
+  before_action :require_open_sign_up, only: [ :new, :create ]
   before_action :configure_sign_up_params, only: [ :create ]
   before_action :configure_account_update_params, only: [ :update ]
 
@@ -28,6 +29,12 @@ class Users::RegistrationsController < Devise::RegistrationsController
   # end
 
   protected
+
+  def require_open_sign_up
+    return if Rails.configuration.x.sign_up_open
+
+    redirect_to new_user_session_path, alert: "Sign-up is closed at the moment."
+  end
 
   # If you have extra params to permit, append them to the sanitizer.
   def configure_sign_up_params
