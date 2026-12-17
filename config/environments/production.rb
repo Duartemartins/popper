@@ -2,8 +2,6 @@ require "active_support/core_ext/integer/time"
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
-  config.assume_ssl = false  # Changed to false for local development
-  config.force_ssl = false   # Changed to false for local development
 
   # Code is not reloaded between requests.
   config.enable_reloading = false
@@ -30,10 +28,11 @@ Rails.application.configure do
   config.active_storage.service = :local
 
   # Assume all access to the app is happening through a SSL-terminating reverse proxy.
-  config.assume_ssl = false   # Changed to false for local development
+  # Set LOCAL_DEV=true to run this environment locally without https.
+  config.assume_ssl = ENV["LOCAL_DEV"] != "true"
 
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
-  config.force_ssl = false    # Changed to false for local development
+  config.force_ssl = ENV["LOCAL_DEV"] != "true"
 
   # Skip http-to-https redirect for the default health check endpoint.
   config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
@@ -63,7 +62,7 @@ Rails.application.configure do
   # config.action_mailer.raise_delivery_errors = false
 
   # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: "popper.popadex.com" }
+  config.action_mailer.default_url_options = { host: ENV.fetch("HOST", "popper.modestambitions.studio"), protocol: "https" }
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).
@@ -77,10 +76,8 @@ Rails.application.configure do
 
   # Enable DNS rebinding protection and other `Host` header attacks.
   config.hosts = [
-    "popper.popadex.com",     # Allow requests from your domain
-    ".popadex.com",           # Allow requests from all subdomains
-    "128.140.68.36",          # Allow requests directly to the IP
-    "localhost",              # Allow localhost for development
+    ENV.fetch("HOST", "popper.modestambitions.studio"), # The public address, set in config/deploy.yml
+    "localhost",              # Allow localhost for development and the container health check
     "0.0.0.0"                 # Allow 0.0.0.0 for development
   ]
 

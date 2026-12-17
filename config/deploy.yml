@@ -1,34 +1,44 @@
 # Name of your application. Used to uniquely configure containers.
 service: popper
 
-# Name of the container image.
-image: sintrastellar/popper
+# Name of the container image (private, on GitHub's registry).
+image: bit-of-a-shambles/popper
 
 deploy_timeout: 120 # How long to wait for container to become healthy
 
 proxy:
   ssl: true
-  host: popper.popadex.com
+  host: popper.modestambitions.studio
+  healthcheck:
+    path: /up
+    interval: 3
+    timeout: 5
 
 # Deploy to these servers.
+# The server's address is in .env (SERVER=...), because this file is public.
 servers:
   web:
-    # options:
-    #   # Connect to the existing 'private' network that Traefik is already using
-    #   network:
-    #     - private
     hosts:
-      - 128.140.68.36
+      - <%= File.read(".env")[/^SERVER=(.+)$/, 1] %>
+    # Other apps share this server, so Popper is capped and yields the CPU to them.
+    options:
+      memory: 640m
+      cpu-shares: 256
 
 # Credentials for your image host.
 registry:
-  username: sintrastellar
+  server: ghcr.io
+  username: bit-of-a-shambles
   password:
-    - KAMAL_REGISTRY_PASSWORD
+    - GHCR_TOKEN
 
-# Configure the image builder.
+# Configure the image builder. Builds on the server itself, like our other apps.
 builder:
   arch: amd64
+  context: .
+  dockerfile: Dockerfile.refresh
+  local: false
+  remote: ssh://root@<%= File.read(".env")[/^SERVER=(.+)$/, 1] %>
 
 # Inject ENV variables into containers.
 env:
@@ -37,11 +47,16 @@ env:
     RACK_ENV: production
     RAILS_SERVE_STATIC_FILES: true
     RAILS_LOG_TO_STDOUT: true
-    SOLID_QUEUE_IN_PUMA: 1
-    HOST: popper.popadex.com
+    RAILS_LOG_LEVEL: info
+    WEB_CONCURRENCY: 0 # One process is plenty for this site and saves memory
+    SIGN_UP_OPEN: false # Existing accounts keep working
+    # AI feedback is off. To switch it on, uncomment this line and OPENAI_API_KEY below.
+    # It needs credit on the OpenAI account: without it, error messages get saved as feedback.
+    # SOLID_QUEUE_IN_PUMA: 1
+    HOST: popper.modestambitions.studio
   secret:
-    - RAILS_MASTER_KEY
-    - OPENAI_API_KEY
+    - SECRET_KEY_BASE
+    # - OPENAI_API_KEY
 
 # Use the same SSH user as your other application.
 ssh:
@@ -50,3 +65,6 @@ ssh:
 # We'll use a persistent storage volume for uploads and other persistent data.
 volumes:
   - "popper_storage:/rails/storage"
+
+# Keep one older version to roll back to. Each takes about 900 MB.
+retain_containers: 1

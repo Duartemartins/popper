@@ -1,0 +1,56 @@
+# syntax=docker/dockerfile:1
+
+# Builds on the image that last ran in production, so Ruby and the compiled Ethereum
+# library (secp256k1) stay exactly as they were. Only the operating system packages,
+# the gems and the app code are updated. The main Dockerfile compiles whatever
+# secp256k1 source is newest on GitHub that day, which can break the wallet code.
+FROM ghcr.io/bit-of-a-shambles/popper:d890614dfb0378bae23c1807c9f94931d267a64c AS saved
+USER root
+RUN apt-get update -qq && \
+    apt-get upgrade -y && \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+
+# Compiles the updated gems. The compilers stay out of the final image.
+FROM saved AS gems
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y \
+      build-essential \
+      git \
+      libffi-dev \
+      libssl-dev \
+      libyaml-dev \
+      pkg-config
+COPY Gemfile Gemfile.lock .ruby-version ./
+RUN bundle install && \
+    bundle clean --force && \
+    rm -rf "${BUNDLE_PATH}"/ruby/*/cache
+
+FROM saved AS app
+RUN rm -rf /usr/local/bundle
+COPY --from=gems --chown=1000:1000 /usr/local/bundle /usr/local/bundle
+COPY --chown=1000:1000 . /rails
+USER 1000:1000
+RUN rm -rf public/assets tmp/cache && \
+    SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
+
+# Copies the finished files into one layer. Stacked on the old image it takes 2.2 GB on
+# the server, because every replaced file is kept twice. The settings below repeat what
+# the main Dockerfile and its Ruby base image set.
+FROM scratch
+COPY --from=app / /
+ENV PATH="/usr/local/bundle/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    LANG="C.UTF-8" \
+    GEM_HOME="/usr/local/bundle" \
+    BUNDLE_SILENCE_ROOT_WARNING="1" \
+    BUNDLE_APP_CONFIG="/usr/local/bundle" \
+    RAILS_ENV="production" \
+    BUNDLE_DEPLOYMENT="1" \
+    BUNDLE_PATH="/usr/local/bundle" \
+    BUNDLE_WITHOUT="development"
+WORKDIR /rails
+USER 1000:1000
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD curl -f http://localhost:3000/up/ || exit 1
+ENTRYPOINT ["/rails/bin/docker-entrypoint"]
+CMD ["./bin/thrust", "./bin/rails", "server"]
