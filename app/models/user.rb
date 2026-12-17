@@ -81,6 +81,8 @@ class User < ApplicationRecord
   validates :title, presence: true, if: -> { full_name_with_title? }
   validates :title, inclusion: { in: TITLES }, allow_blank: true
 
+  public # The profile page calls these, so they can't be private
+
   # Returns true if the user has set their name
   def has_name_set?
     first_name.present? && last_name.present?
@@ -96,8 +98,6 @@ class User < ApplicationRecord
       "AN" # Anonymous
     end
   end
-
-  public # Make display_name and other methods public
 
   # Returns the user's display name based on their preference
   def display_name
