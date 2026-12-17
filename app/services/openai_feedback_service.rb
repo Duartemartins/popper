@@ -9,6 +9,14 @@ OpenAI.configure do |config|
 end
 
 class OpenaiFeedbackService
+  # Anyone can sign up and post, so this caps what strangers can spend on our OpenAI key.
+  DAILY_LIMIT = 40
+
+  def self.available?
+    ENV["OPENAI_API_KEY"].present? &&
+      Conjecture.where(ai_feedback_generated_at: 24.hours.ago..).count < DAILY_LIMIT
+  end
+
   def initialize(conjecture)
     @conjecture = conjecture
     @client = OpenAI::Client.new

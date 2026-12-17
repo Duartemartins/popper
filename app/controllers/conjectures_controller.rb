@@ -23,7 +23,7 @@ class ConjecturesController < ApplicationController
   def show
     @refutation = Refutation.new
     @bounty = Bounty.new
-    if @conjecture.ai_feedback.blank?
+    if @conjecture.ai_feedback.blank? && OpenaiFeedbackService.available?
       OpenaiFeedbackJob.perform_later(@conjecture.id)
       @ai_feedback = nil
       @ai_feedback_generating = true
@@ -86,6 +86,12 @@ class ConjecturesController < ApplicationController
       render json: { success: false, error: "Missing transaction hash or amount." }, status: :unprocessable_entity and return
     end
 
+    # Without a wallet to compare against, any transaction with no recipient would count as a payment.
+    platform_wallet = EthereumWallet.funding_address
+    if platform_wallet.blank?
+      render json: { success: false, error: "Funding bounties is switched off at the moment." }, status: :service_unavailable and return
+    end
+
     # Security: Check for transaction replay attacks
     if ProcessedTransaction.exists?(tx_hash: tx_hash)
       Rails.logger.warn "[BountyVerification] Transaction #{tx_hash} already processed - replay attack attempt"
@@ -107,7 +113,6 @@ class ConjecturesController < ApplicationController
         render json: { success: false, error: "Transaction not found on-chain. Please wait for confirmation and try again." }, status: :unprocessable_entity and return
       end
 
-      platform_wallet = Rails.application.credentials.dig(Rails.env.to_sym, :ethereum, :address) || ENV["PLATFORM_WALLET_ADDRESS"]
       Rails.logger.info "[BountyVerification] platform_wallet: #{platform_wallet}, tx['to']: #{tx['to']}, tx['value']: #{tx['value']}, tx['confirmations']: #{tx['confirmations']}"
 
       # Convert amount (Ether) to Wei for accurate comparison

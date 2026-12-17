@@ -36,6 +36,27 @@ class EthereumWallet
     address
   end
 
+  # The address people may send ETH to, or nil while bounties are off. The key has to
+  # control the address: otherwise ETH sent there could never be paid out again.
+  def self.funding_address
+    return if setting(:address).blank? || setting(:private_key).blank?
+    return platform_address if platform_key.address.to_s.casecmp?(platform_address)
+
+    Rails.logger.error("[EthereumWallet] Bounties are off: the private key does not belong to the wallet address")
+    nil
+  rescue StandardError => e
+    Rails.logger.error("[EthereumWallet] Bounties are off: #{e.class}")
+    nil
+  end
+
+  def self.setting(name)
+    env = Rails.env.production? ? :production : :development
+    Rails.application.credentials.dig(env, :ethereum, name) ||
+      Rails.application.credentials.dig(:ethereum, name) ||
+      ENV["ETHEREUM_#{name.to_s.upcase}"]
+  end
+  private_class_method :setting
+
   def self.rpc_url
     # Check credentials under environment-specific keys
     env = Rails.env.production? ? :production : :development

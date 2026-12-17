@@ -11,6 +11,9 @@ module Popper
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.0
 
+    # Set SIGN_UP_OPEN=false to stop new accounts. Existing accounts keep working.
+    config.x.sign_up_open = ENV.fetch("SIGN_UP_OPEN", "true") == "true"
+
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.

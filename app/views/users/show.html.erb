@@ -57,11 +57,7 @@
           <p class="mb-2"><span class="font-medium">Title:</span> <%= @user.title %></p>
         <% end %>
         
-        <% if @user.wallet_address.present? %>
-          <p class="mb-2"><span class="font-medium">Wallet Address:</span> <%= @user.wallet_address %></p>
-        <% end %>
-        
-        <p class="mb-2"><span class="font-medium">Ethereum Address:</span> <span class="font-mono"><%= @user.eth_address.presence || 'Not set' %></span></p>
+        <p class="mb-2"><span class="font-medium">Wallet Address:</span> <span class="font-mono"><%= @user.wallet_address.presence || 'Not set' %></span></p>
         
         <p class="mb-2"><span class="font-medium">Email:</span> <%= @user.email %></p>
         <p class="mb-2"><span class="font-medium">Member since:</span> <%= @user.created_at.strftime("%B %d, %Y") %></p>
@@ -71,9 +67,8 @@
         <h2 class="text-xl font-semibold mb-4">Bounty Summary</h2>
         <div class="mb-4">
           <% if @user.total_awarded_bounty > 0 %>
-            <%= button_to claim_bounty_profile_path, method: :post, class: "bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded" do %>
-              Claim Your Bounty
-            <% end %>
+            <%# Only bounties an admin has already released are counted here. %>
+            <p class="text-sm text-gray-700">Released bounties have been sent to your wallet address.</p>
           <% else %>
             <button disabled class="bg-gray-300 text-gray-500 cursor-not-allowed font-medium py-2 px-4 rounded">
               Claim Your Bounty
