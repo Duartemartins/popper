@@ -9,14 +9,17 @@ bounties_created = 0
 tags_created = 0
 errors = []
 
+# Anyone can read this file, so in production the starter accounts get a password nobody knows.
+seed_password = Rails.env.production? ? SecureRandom.base58(24) : "password"
+
 begin
   # Create admin user if doesn't exist
   admin = User.find_by(email: 'admin_two@example.com')
   if admin.nil?
     admin = User.create!(
       email: 'admin_two@example.com',
-      password: 'password',
-      password_confirmation: 'password',
+      password: seed_password,
+      password_confirmation: seed_password,
       admin: true
     )
     users_created += 1
@@ -36,8 +39,8 @@ begin
   if user.nil?
     user = User.create!(
       email: 'user_two@example.com',
-      password: 'password',
-      password_confirmation: 'password'
+      password: seed_password,
+      password_confirmation: seed_password
     )
     users_created += 1
     puts "Created regular user"
@@ -50,8 +53,8 @@ begin
   if scientist.nil?
     scientist = User.create!(
       email: 'scientist_two@example.com',
-      password: 'password',
-      password_confirmation: 'password'
+      password: seed_password,
+      password_confirmation: seed_password
     )
     users_created += 1
     puts "Created scientist user"
@@ -64,8 +67,8 @@ begin
   if philosopher.nil?
     philosopher = User.create!(
       email: 'philosopher@example.com',
-      password: 'password',
-      password_confirmation: 'password'
+      password: seed_password,
+      password_confirmation: seed_password
     )
     users_created += 1
     puts "Created philosopher user"
@@ -484,6 +487,9 @@ begin
   puts "  Refutations created: #{refutations_created}"
   puts "  Bounties created: #{bounties_created}"
   puts "  Tags created: #{tags_created}"
+  if Rails.env.production? && users_created.positive?
+    puts "\nTo sign in as a starter account, set its password in bin/rails console first."
+  end
 
   if errors.any?
     puts "\nWarnings/Errors:"
